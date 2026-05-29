@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stress Detection</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Syne', sans-serif;
+      background: #f0ede8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .sd-card {
+      background: #ffffff;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 440px;
+      margin: 2rem 1rem;
+      padding: 2.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sd-card::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: #e6f1fb;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .sd-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+
+    .sd-icon-box {
+      width: 48px; height: 48px;
+      background: #e6f1fb;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sd-icon-box i {
+      font-size: 22px;
+      color: #185fa5;
+    }
+
+    .sd-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #111;
+      margin: 0 0 4px;
+      line-height: 1.2;
+    }
+
+    .sd-subtitle {
+      font-size: 13px;
+      color: #777;
+      margin: 0;
+    }
+
+    .sd-visualizer {
+      background: #f7f6f3;
+      border: 0.5px solid rgba(0,0,0,0.1);
+      border-radius: 12px;
+      height: 80px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 1rem;
+      overflow: hidden;
+    }
+
+    .sd-bar {
+      width: 4px;
+      border-radius: 2px;
+      background: #378add;
+      opacity: 0.35;
+      height: 8px;
+      transition: height 0.1s ease;
+    }
+
+    .sd-bar.active {
+      opacity: 1;
+      animation: pulse-bar 0.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse-bar {
+      from { transform: scaleY(1); }
+      to { transform: scaleY(1.8); }
+    }
+
+    .sd-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #888;
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 1.25rem;
+    }
+
+    .sd-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #bbb;
+      flex-shrink: 0;
+    }
+
+    .sd-dot.ready { background: #639922; }
+    .sd-dot.recording { background: #e24b4a; animation: blink 0.8s ease-in-out infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    .sd-file-zone {
+      border: 1.5px dashed rgba(0,0,0,0.2);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      margin-bottom: 1.25rem;
+      transition: border-color 0.2s, background 0.2s;
+      text-decoration: none;
+    }
+
+    .sd-file-zone:hover {
+      border-color: #378add;
+      background: #e6f1fb;
+    }
+
+    .sd-file-zone input[type="file"] {
+      display: none;
+    }
+
+    .sd-file-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: #f0ede8;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sd-file-icon i { font-size: 18px; color: #888; }
+
+    .sd-file-label { flex: 1; }
+
+    .sd-file-label p {
+      margin: 0;
+      font-size: 13px;
+      color: #888;
+    }
+
+    .sd-file-label p:first-child {
+      font-size: 14px;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 2px;
+    }
+
+    .sd-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .sd-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: 0.5px solid rgba(0,0,0,0.18);
+      background: #ffffff;
+      color: #111;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .sd-btn:hover { background: #f7f6f3; }
+    .sd-btn:active { transform: scale(0.98); }
+
+    .sd-btn.record {
+      border-color: #e24b4a;
+      color: #a32d2d;
+      background: #fcebeb;
+    }
+
+    .sd-btn.record:hover { background: #f7c1c1; }
+
+    .sd-btn.stop {
+      background: #f7f6f3;
+    }
+
+    .sd-btn-predict {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      border: none;
+      background: #111;
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-bottom: 1.5rem;
+    }
+
+    .sd-btn-predict:hover { opacity: 0.82; }
+    .sd-btn-predict:active { transform: scale(0.99); }
+
+    .sd-result {
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      border: 0.5px solid rgba(0,0,0,0.1);
+      background: #f7f6f3;
+    }
+
+    .sd-result.show { display: flex; }
+
+    .sd-result-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .sd-result-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #111;
+    }
+
+    .sd-result-value.stressed { color: #a32d2d; }
+    .sd-result-value.calm { color: #3b6d11; }
+  </style>
+</head>
+<body>
+
+  <div class="sd-card">
+
+    <div class="sd-header">
+      <div class="sd-icon-box">
+        <i class="ti ti-wave-sine" aria-hidden="true"></i>
+      </div>
+      <div>
+        <h1 class="sd-title">Stress Detection</h1>
+        <p class="sd-subtitle">Analyze stress levels from voice input</p>
+      </div>
+    </div>
+
+    <div class="sd-visualizer" id="visualizer"></div>
+
+    <div class="sd-status">
+      <span class="sd-dot" id="status-dot"></span>
+      <span id="status-text">idle — awaiting input</span>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" id="main-form">
+
+      <label class="sd-file-zone" for="audio-upload">
+        <div class="sd-file-icon">
+          <i class="ti ti-upload" aria-hidden="true"></i>
+        </div>
+        <div class="sd-file-label">
+          <p>Upload audio file</p>
+          <p>mp3, m4a, ogg, flac… auto-converted to wav</p>
+        </div>
+        <input type="file" id="audio-upload" name="audio" accept="audio/*" onchange="onFileChange(this)">
+      </label>
+
+      <div class="sd-actions">
+        <button type="button" class="sd-btn record" onclick="startRecording()">
+          <i class="ti ti-microphone" aria-hidden="true"></i>
+          Record
+        </button>
+        <button type="button" class="sd-btn stop" onclick="stopRecording()">
+          <i class="ti ti-player-stop" aria-hidden="true"></i>
+          Stop
+        </button>
+      </div>
+
+      <button type="submit" class="sd-btn-predict">
+        <i class="ti ti-brain" aria-hidden="true"></i>
+        Analyze Stress
+      </button>
+
+    </form>
+
+    {% if prediction %}
+    <div class="sd-result show">
+      <span class="sd-result-label">Detection result</span>
+      <span class="sd-result-value {% if prediction == 'Stressed' %}stressed{% else %}calm{% endif %}">
+        {{ prediction }}
+      </span>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <script>
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let animBars = [];
+    let animFrame;
+
+    const BARS = 48;
+    const vis = document.getElementById('visualizer');
+    for (let i = 0; i < BARS; i++) {
+      const b = document.createElement('div');
+      b.className = 'sd-bar';
+      vis.appendChild(b);
+      animBars.push(b);
+    }
+
+    function setStatus(dotClass, text) {
+      document.getElementById('status-dot').className = 'sd-dot ' + dotClass;
+      document.getElementById('status-text').textContent = text;
+    }
+
+    function animateBars() {
+      animBars.forEach(b => {
+        b.style.height = (8 + Math.random() * 52) + 'px';
+        b.classList.add('active');
+      });
+      animFrame = requestAnimationFrame(animateBars);
+    }
+
+    function stopAnim() {
+      cancelAnimationFrame(animFrame);
+      animBars.forEach(b => {
+        b.style.height = '8px';
+        b.classList.remove('active');
+      });
+    }
+
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: 'audio/wav' });
+          const file = new File([blob], 'recorded.wav');
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          document.getElementById('audio-upload').files = dt.files;
+          setStatus('ready', 'recording saved — ready to analyze');
+          stopAnim();
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        setStatus('recording', 'recording in progress…');
+        animateBars();
+      } catch (e) {
+        setStatus('', 'microphone access denied');
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+      }
+    }
+
+    async function onFileChange(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+
+      if (file.type === 'audio/wav' || file.name.endsWith('.wav')) {
+        setStatus('ready', 'file loaded — ' + file.name);
+        showStaticBars();
+        return;
+      }
+
+      setStatus('recording', 'converting to wav…');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const audioCtx = new AudioContext();
+        const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+
+        const wavBlob = audioBufferToWav(decoded);
+        const wavName = file.name.replace(/\.[^/.]+$/, '') + '.wav';
+        const wavFile = new File([wavBlob], wavName, { type: 'audio/wav' });
+
+        const dt = new DataTransfer();
+        dt.items.add(wavFile);
+        input.files = dt.files;
+
+        setStatus('ready', 'converted & ready — ' + wavName);
+        showStaticBars();
+        await audioCtx.close();
+      } catch (e) {
+        setStatus('', 'conversion failed — try a different file');
+      }
+    }
+
+    function showStaticBars() {
+      animBars.forEach((b, i) => {
+        b.style.height = (10 + Math.abs(Math.sin(i * 0.4 + 1)) * 44) + 'px';
+        b.classList.remove('active');
+      });
+    }
+
+    function audioBufferToWav(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      const bytesPerSample = bitDepth / 8;
+      const blockAlign = numChannels * bytesPerSample;
+      const numSamples = buffer.length;
+      const dataSize = numSamples * blockAlign;
+      const wavBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(wavBuffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      }
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < numSamples; i++) {
+        for (let ch = 0; ch < numChannels; ch++) {
+          const sample = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([wavBuffer], { type: 'audio/wav' });
+    }
+  </script>
+
+</body>
+</html>
