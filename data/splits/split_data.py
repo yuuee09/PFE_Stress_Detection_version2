@@ -12,7 +12,7 @@ Y = np.load(os.path.join(root_project, "data", "processed", "Y_labels.npy"))
 
 # Encodage pour la stratification
 labEnc = LabelEncoder()
-Y_encoded = labEnc.fit_transform(Y)
+Y_encoded = labEnc.fit_transform(Y) #[0,1,2]
 
 # Fonction pour splitter et ajouter le bruit UNIQUEMENT sur le Train
 def process_and_save_split(X_data, feature_name):
